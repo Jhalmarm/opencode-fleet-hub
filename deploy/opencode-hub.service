@@ -1,0 +1,17 @@
+[Unit]
+Description=OpenCode Fleet Hub (Multi-Server Orchestrator & MCP Gateway)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/opencode-fleet-hub
+ExecStart=/usr/bin/node /opt/opencode-fleet-hub/dist/server/index.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+Environment=HUB_PORT=3880
+Environment=HUB_HOST=0.0.0.0
+
+[Install]
+WantedBy=multi-user.target

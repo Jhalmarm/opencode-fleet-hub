@@ -1,0 +1,12 @@
+services:
+  opencode-fleet-hub:
+    build: .
+    container_name: opencode-fleet-hub
+    restart: unless-stopped
+    ports:
+      - "3880:3880"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - HUB_PORT=3880
+      - HUB_HOST=0.0.0.0

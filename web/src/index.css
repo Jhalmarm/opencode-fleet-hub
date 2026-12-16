@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+.md-body p {
+  margin-bottom: 0.5rem;
+}
+.md-body p:last-child {
+  margin-bottom: 0;
+}
+.md-body pre {
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+  font-size: 0.8rem;
+}
+.md-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background: rgba(39, 39, 42, 0.8);
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+}
+.md-body pre code {
+  background: transparent;
+  padding: 0;
+}
+.md-body ul,
+.md-body ol {
+  padding-left: 1.25rem;
+  margin: 0.35rem 0;
+}
+.md-body ul {
+  list-style: disc;
+}
+.md-body ol {
+  list-style: decimal;
+}
+.md-body h1,
+.md-body h2,
+.md-body h3 {
+  font-weight: 600;
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.md-body a {
+  color: #34d399;
+  text-decoration: underline;
+}
