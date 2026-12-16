@@ -23,6 +23,14 @@
 
 ---
 
+## Gestión de Usuarios y Permisos Granulares (RBAC)
+
+![Panel de Perfiles de Usuario y Matriz de Permisos](./assets/users-management-demo.svg)
+
+![Vista aislada de usuario restringido y bloqueo en API/MCP](./assets/user-sandbox-view-demo.svg)
+
+---
+
 ## Instalación rápida
 
 ### Con Docker Compose

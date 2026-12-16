@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 580" width="1280" height="580" fill="none">
+  <defs>
+    <filter id="panelShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="580" fill="#09090b"/>
+  <circle cx="300" cy="90" r="190" fill="#38bdf8" fill-opacity="0.06"/>
+  <circle cx="980" cy="490" r="210" fill="#ef4444" fill-opacity="0.06"/>
+
+  <!-- ================= LEFT: RESTRICTED USER WEB VIEW (@marco_qa READ-ONLY) ================= -->
+  <g filter="url(#panelShadow)">
+    <rect x="36" y="36" width="600" height="508" rx="16" fill="#09090b" stroke="#27272a" stroke-width="1.5"/>
+    <rect x="36" y="36" width="600" height="34" rx="16" fill="#18181b"/>
+    <rect x="36" y="54" width="600" height="16" fill="#18181b"/>
+    <line x1="36" y1="70" x2="636" y2="70" stroke="#27272a"/>
+    <circle cx="56" cy="53" r="5" fill="#ef4444"/>
+    <circle cx="72" cy="53" r="5" fill="#f59e0b"/>
+    <circle cx="88" cy="53" r="5" fill="#10b981"/>
+    <text x="336" y="57" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" text-anchor="middle">Logged in as Restricted User: @marco_qa (Read-Only Scope)</text>
+
+    <!-- Scoped Sidebar -->
+    <rect x="37" y="71" width="196" height="472" fill="#09090b"/>
+    <line x1="233" y1="70" x2="233" y2="543" stroke="#27272a"/>
+
+    <text x="50" y="96" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700">OpenCode Hub</text>
+    <text x="50" y="111" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="10">Marco Silva (QA) · 1/1</text>
+
+    <!-- Notice: No Users or +Server icons for non-admin -->
+    <rect x="50" y="124" width="170" height="26" rx="6" fill="#18181b" stroke="#27272a"/>
+    <text x="60" y="141" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="10">Admin controls hidden</text>
+
+    <text x="50" y="172" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700">SERVERS (1 VISIBLE)</text>
+    <rect x="50" y="180" width="170" height="42" rx="8" fill="#18181b" stroke="#3f3f46"/>
+    <circle cx="62" cy="196" r="4" fill="#34d399"/>
+    <text x="72" y="197" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600">prod-api-01</text>
+    <text x="72" y="212" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="9.5">Only 1 folder visible</text>
+
+    <line x1="50" y1="234" x2="220" y2="234" stroke="#27272a"/>
+    <text x="50" y="252" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700">ALLOWED FOLDER</text>
+    <text x="50" y="272" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">📁 /srv/checkout-web</text>
+
+    <rect x="50" y="280" width="170" height="48" rx="8" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-opacity="0.45"/>
+    <text x="60" y="298" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600">E2E Playwright checkout</text>
+    <rect x="60" y="305" width="26" height="15" rx="4" fill="#27272a"/>
+    <text x="73" y="316" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" text-anchor="middle">qa</text>
+
+    <!-- Chat Area -->
+    <text x="250" y="98" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">prod-api-01 ›</text>
+    <text x="334" y="98" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">E2E Playwright checkout v2</text>
+    <line x1="233" y1="112" x2="636" y2="112" stroke="#27272a"/>
+
+    <!-- Chat Message -->
+    <rect x="250" y="132" width="368" height="126" rx="12" fill="#18181b" stroke="#27272a"/>
+    <rect x="264" y="146" width="28" height="16" rx="4" fill="#27272a"/>
+    <text x="278" y="157" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle">qa</text>
+    <text x="300" y="157" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="10">All 28 checkout specs passed in 19.4s</text>
+    <rect x="264" y="172" width="340" height="26" rx="6" fill="#09090b" stroke="#27272a"/>
+    <text x="274" y="189" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">▸ 🔧 shell npx playwright test --project=chromium</text>
+    <text x="264" y="222" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="11">Verified guest checkout, coupon codes, and 3DS2</text>
+    <text x="264" y="239" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="11">redirect flow against staging Stripe mock.</text>
+
+    <!-- Read-Only Lock Banner Instead of Composer -->
+    <line x1="233" y1="490" x2="636" y2="490" stroke="#27272a"/>
+    <rect x="248" y="502" width="372" height="30" rx="8" fill="#18181b" stroke="#27272a"/>
+    <text x="434" y="521" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11" text-anchor="middle">🔒 Your profile has read-only access on this server.</text>
+  </g>
+
+  <!-- ================= RIGHT: API & MCP ENFORCEMENT TERMINAL ================= -->
+  <g filter="url(#panelShadow)">
+    <rect x="664" y="36" width="580" height="508" rx="16" fill="#09090b" stroke="#27272a" stroke-width="1.5"/>
+    <rect x="664" y="36" width="580" height="34" rx="16" fill="#18181b"/>
+    <rect x="664" y="54" width="580" height="16" fill="#18181b"/>
+    <line x1="664" y1="70" x2="1244" y2="70" stroke="#27272a"/>
+    <text x="954" y="57" fill="#c084fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle">REST &amp; MCP Server-Side RBAC Enforcement</text>
+
+    <!-- Case 1: Allowed Scoped Query -->
+    <text x="688" y="102" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700"># 1. Scoped key lists ONLY permitted sessions</text>
+    <rect x="688" y="112" width="532" height="78" rx="8" fill="#18181b" stroke="#27272a"/>
+    <text x="702" y="132" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">$ curl -H "Authorization: Bearer ocu_9f82a1c4..." \</text>
+    <text x="702" y="150" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">    http://hub:3880/api/v1/servers/prod-api-01/sessions</text>
+    <text x="702" y="174" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">→ 200 OK · Returns ONLY /srv/checkout-web (hides 5 other dirs)</text>
+
+    <!-- Case 2: Blocked Unassigned Server -->
+    <text x="688" y="224" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700"># 2. Accessing unassigned server → 403 Forbidden</text>
+    <rect x="688" y="234" width="532" height="78" rx="8" fill="#18181b" stroke="#7f1d1d"/>
+    <text x="702" y="254" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">$ curl -H "Authorization: Bearer ocu_9f82a1c4..." \</text>
+    <text x="702" y="272" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">    http://hub:3880/api/v1/servers/worker-ml-02/sessions</text>
+    <text x="702" y="296" fill="#fca5a5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">→ 403 Forbidden · {"error": "No access to this server"}</text>
+
+    <!-- Case 3: Blocked Tool Permission Approval via MCP -->
+    <text x="688" y="346" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700"># 3. MCP agent tries unauthorized action → Blocked</text>
+    <rect x="688" y="356" width="532" height="106" rx="8" fill="#18181b" stroke="#78350f"/>
+    <text x="702" y="376" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">POST /mcp  {"method": "tools/call", "params": {</text>
+    <text x="702" y="394" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">  "name": "hub_reply_permission",</text>
+    <text x="702" y="412" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">  "arguments": {"serverId": "prod-api-01", "decision": "once"}</text>
+    <text x="702" y="430" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">}}</text>
+    <text x="702" y="450" fill="#fcd34d" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">→ JSON-RPC Error -32000: Profile cannot approve permissions</text>
+
+    <!-- Summary Footer -->
+    <rect x="688" y="480" width="532" height="44" rx="8" fill="#064e3b" fill-opacity="0.25" stroke="#10b981" stroke-opacity="0.4"/>
+    <text x="954" y="506" fill="#a7f3d0" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" text-anchor="middle">✓ Same RBAC engine guards Web UI, SSE stream, REST API &amp; MCP tools</text>
+  </g>
+</svg>

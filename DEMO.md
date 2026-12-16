@@ -44,7 +44,27 @@ Add remote Linux hosts without opening any OpenCode ports to the network, and de
 
 ---
 
-## 3. MCP & REST API Demo Payloads
+## 3. Admin User Profiles & Permission Matrix
+
+Create unlimited profiles (`admin` or `member`), manage status (`Enabled` / `Paused`), rotate personal `ocu_...` API keys, and assign per-server, per-folder, and per-session capabilities from a single screen:
+
+![Admin User Profiles and Permission Matrix](./assets/users-management-demo.svg)
+
+---
+
+## 4. What Restricted Users & MCP Bots Actually See (Sandbox Enforcement)
+
+Permissions are enforced **server-side** across the Web UI, real-time SSE stream, REST API, and `/mcp` tools:
+
+- Unassigned servers and folders are **completely omitted** from lists and search results.
+- Read-only observers see a locked bar instead of the prompt composer, and admin buttons (`Profiles`, `+ Add SSH Host`, delete server) are hidden.
+- Direct REST or MCP calls outside a user's scope return `403 Forbidden` or JSON-RPC `-32000`.
+
+![Restricted User Sandbox View and MCP Enforcement](./assets/user-sandbox-view-demo.svg)
+
+---
+
+## 5. MCP & REST API Demo Payloads
 
 ### Querying Fleet Inbox via MCP (`/mcp`)
 

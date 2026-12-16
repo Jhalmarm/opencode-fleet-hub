@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" width="1280" height="780" fill="none">
+  <defs>
+    <linearGradient id="bgUsers" x1="0" y1="0" x2="1280" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09090b"/>
+      <stop offset="50%" stop-color="#0c1311"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <filter id="modalShadow" x="-5%" y="-5%" width="110%" height="112%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000000" flood-opacity="0.75"/>
+    </filter>
+  </defs>
+
+  <!-- Dimmed App Backdrop -->
+  <rect width="1280" height="780" fill="url(#bgUsers)"/>
+  <circle cx="200" cy="120" r="240" fill="#10b981" fill-opacity="0.06"/>
+  <circle cx="1100" cy="660" r="240" fill="#38bdf8" fill-opacity="0.05"/>
+
+  <!-- ================= ADMIN USERS & RBAC MODAL ================= -->
+  <g filter="url(#modalShadow)">
+    <rect x="90" y="32" width="1100" height="716" rx="18" fill="#18181b" stroke="#27272a" stroke-width="1.5"/>
+
+    <!-- Modal Header -->
+    <rect x="90" y="32" width="1100" height="54" rx="18" fill="#18181b"/>
+    <line x1="90" y1="86" x2="1190" y2="86" stroke="#27272a"/>
+    <rect x="116" y="47" width="26" height="26" rx="7" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-opacity="0.5"/>
+    <text x="129" y="65" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="13" text-anchor="middle">👥</text>
+    <text x="152" y="65" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700">User Profiles &amp; Granular Permissions (RBAC)</text>
+    <rect x="1034" y="46" width="112" height="28" rx="7" fill="#059669"/>
+    <text x="1090" y="64" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">+ New Profile</text>
+    <text x="1164" y="65" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="15" text-anchor="middle">✕</text>
+
+    <!-- Registered Users Grid -->
+    <text x="118" y="112" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8">REGISTERED PROFILES (4)</text>
+
+    <!-- Card 1: Selected Member -->
+    <rect x="116" y="122" width="252" height="64" rx="11" fill="#064e3b" fill-opacity="0.28" stroke="#10b981" stroke-width="1.5"/>
+    <text x="132" y="145" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700">Alex Rivera</text>
+    <rect x="212" y="133" width="54" height="16" rx="4" fill="#27272a"/>
+    <text x="239" y="144" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="700" text-anchor="middle">MEMBER</text>
+    <text x="132" y="164" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">@alex_ops · 2 servers</text>
+    <text x="132" y="178" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="9.5">● Editing below</text>
+
+    <!-- Card 2: Read-Only QA -->
+    <rect x="380" y="122" width="252" height="64" rx="11" fill="#09090b" fill-opacity="0.65" stroke="#27272a"/>
+    <text x="396" y="145" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600">Marco Silva (QA)</text>
+    <rect x="508" y="133" width="54" height="16" rx="4" fill="#27272a"/>
+    <text x="535" y="144" fill="#d4d4d8" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="700" text-anchor="middle">MEMBER</text>
+    <text x="396" y="164" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">@marco_qa · 1 server</text>
+    <text x="396" y="178" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="9.5">Read-only observer</text>
+
+    <!-- Card 3: Co-Admin -->
+    <rect x="644" y="122" width="252" height="64" rx="11" fill="#09090b" fill-opacity="0.65" stroke="#27272a"/>
+    <text x="660" y="145" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600">Sarah Chen</text>
+    <rect x="742" y="133" width="48" height="16" rx="4" fill="#065f46"/>
+    <text x="766" y="144" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="700" text-anchor="middle">ADMIN</text>
+    <text x="660" y="164" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">@sarah_lead · All hosts</text>
+    <text x="660" y="178" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="9.5">Full fleet access</text>
+
+    <!-- Card 4: Disabled MCP Bot -->
+    <rect x="908" y="122" width="256" height="64" rx="11" fill="#09090b" fill-opacity="0.45" stroke="#27272a"/>
+    <text x="924" y="145" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600">Hermes Triage Bot</text>
+    <rect x="1050" y="133" width="60" height="16" rx="4" fill="#450a0a"/>
+    <text x="1080" y="144" fill="#fca5a5" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="700" text-anchor="middle">PAUSED</text>
+    <text x="924" y="164" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">@triage_bot · MCP only</text>
+    <text x="924" y="178" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="9.5">API key suspended</text>
+
+    <!-- Divider -->
+    <line x1="116" y1="202" x2="1164" y2="202" stroke="#27272a"/>
+
+    <!-- Profile Editor Header -->
+    <text x="118" y="228" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">🛡  Editing Profile: @alex_ops</text>
+    <text x="1162" y="228" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" text-anchor="end">🔑 Regenerate Personal API Key</text>
+
+    <!-- Newly Issued API Key Banner -->
+    <rect x="116" y="240" width="1048" height="54" rx="10" fill="#064e3b" fill-opacity="0.3" stroke="#10b981" stroke-opacity="0.45"/>
+    <text x="134" y="260" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600">Personal Scoped Bearer Key (applies identical folder &amp; session permissions to REST API and /mcp):</text>
+    <rect x="134" y="267" width="918" height="20" rx="4" fill="#09090b"/>
+    <text x="144" y="281" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">ocu_9f82a1c4d8104b3ea771c09d22f58e1104ab9321cfe71b</text>
+    <rect x="1062" y="256" width="86" height="28" rx="6" fill="#27272a"/>
+    <text x="1105" y="274" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" text-anchor="middle">✓ Copied</text>
+
+    <!-- User Fields Row -->
+    <text x="118" y="316" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Username</text>
+    <rect x="116" y="322" width="230" height="34" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="130" y="343" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">alex_ops</text>
+
+    <text x="364" y="316" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Display Name</text>
+    <rect x="362" y="322" width="270" height="34" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="376" y="343" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12">Alex Rivera (Ops Assistant)</text>
+
+    <text x="650" y="316" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">New Password (scrypt hashed)</text>
+    <rect x="648" y="322" width="240" height="34" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="662" y="343" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="12">••••••••••••</text>
+
+    <text x="906" y="316" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Role</text>
+    <rect x="904" y="322" width="160" height="34" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="918" y="343" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12">Restricted Member ▾</text>
+
+    <rect x="1082" y="330" width="16" height="16" rx="4" fill="#10b981"/>
+    <text x="1090" y="342" fill="#09090b" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" text-anchor="middle">✓</text>
+    <text x="1106" y="343" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="12">Enabled</text>
+
+    <!-- Permission Matrix Title -->
+    <text x="118" y="382" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8">GRANULAR PERMISSIONS BY SERVER, PROJECT FOLDER &amp; SESSION</text>
+
+    <!-- Server Rule 1: prod-api-01 (Scoped to 1 folder, no permission approvals) -->
+    <rect x="116" y="392" width="1048" height="154" rx="12" fill="#09090b" stroke="#10b981" stroke-opacity="0.5"/>
+    <rect x="134" y="408" width="16" height="16" rx="4" fill="#10b981"/>
+    <text x="142" y="420" fill="#09090b" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" text-anchor="middle">✓</text>
+    <text x="158" y="421" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">prod-api-01</text>
+    <text x="248" y="421" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">(6 projects / 18 sessions) — Production Host</text>
+    <text x="1146" y="421" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="11" text-anchor="end">↻ Load folders &amp; sessions</text>
+
+    <!-- Capabilities Row -->
+    <line x1="142" y1="434" x2="142" y2="534" stroke="#27272a" stroke-width="2"/>
+    <text x="158" y="448" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">☑ Send prompts</text>
+    <text x="294" y="448" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">☐ Create new sessions</text>
+    <text x="466" y="448" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">☐ Approve tool permissions (blocked on prod)</text>
+
+    <!-- Folder Chips -->
+    <text x="158" y="474" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Allowed directories (click to toggle — unselected folders are invisible to this user):</text>
+    <rect x="158" y="482" width="166" height="26" rx="6" fill="#10b981" fill-opacity="0.2" stroke="#10b981"/>
+    <text x="241" y="499" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /srv/checkout-web ✓</text>
+
+    <rect x="332" y="482" width="166" height="26" rx="6" fill="#18181b" stroke="#27272a"/>
+    <text x="415" y="499" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /srv/payments-api</text>
+
+    <rect x="506" y="482" width="160" height="26" rx="6" fill="#18181b" stroke="#27272a"/>
+    <text x="586" y="499" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /srv/billing-worker</text>
+
+    <rect x="674" y="482" width="146" height="26" rx="6" fill="#18181b" stroke="#27272a"/>
+    <text x="747" y="499" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /etc/nginx-conf</text>
+
+    <text x="158" y="530" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Pinned individual sessions: <tspan fill="#34d399" font-family="ui-monospace, monospace">ses_e2e_playwright_v2</tspan> (optional session-level whitelist)</text>
+
+    <!-- Server Rule 2: staging-k8s (Full staging permissions) -->
+    <rect x="116" y="556" width="1048" height="72" rx="12" fill="#09090b" stroke="#10b981" stroke-opacity="0.5"/>
+    <rect x="134" y="572" width="16" height="16" rx="4" fill="#10b981"/>
+    <text x="142" y="584" fill="#09090b" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" text-anchor="middle">✓</text>
+    <text x="158" y="585" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">staging-k8s</text>
+    <text x="248" y="585" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">(5 projects / 12 sessions) — All directories allowed</text>
+    <text x="158" y="611" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">☑ Send prompts</text>
+    <text x="294" y="611" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">☑ Create new sessions</text>
+    <text x="466" y="611" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">☑ Approve tool permissions</text>
+
+    <!-- Server Rule 3: worker-ml-02 (Unchecked / Zero Access) -->
+    <rect x="116" y="638" width="1048" height="44" rx="12" fill="#09090b" fill-opacity="0.4" stroke="#27272a"/>
+    <rect x="134" y="652" width="16" height="16" rx="4" fill="#18181b" stroke="#3f3f46"/>
+    <text x="160" y="665" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="12.5">worker-ml-02  —  Unchecked (completely hidden in Web UI, SSE stream, REST API &amp; MCP)</text>
+
+    <!-- Footer Buttons -->
+    <rect x="920" y="696" width="108" height="36" rx="8" fill="#27272a"/>
+    <text x="974" y="719" fill="#d4d4d8" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle">Close Editor</text>
+    <rect x="1038" y="696" width="126" height="36" rx="8" fill="#059669"/>
+    <text x="1101" y="719" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Save Profile</text>
+  </g>
+</svg>

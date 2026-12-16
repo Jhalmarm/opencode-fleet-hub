@@ -91,6 +91,8 @@ sudo systemctl enable --now opencode-hub
 
 ## Adding Remote OpenCode Servers
 
+![Guided SSH Onboarding](./assets/rbac-demo.svg)
+
 1. Click **+ Agregar servidor SSH** in the sidebar or Fleet Inbox.
 2. Copy the **Step 1** one-liner (auto-generated from the Hub's dedicated `ed25519` public key) and run it on your target server.
 3. Enter `user@host` (e.g. `ubuntu@10.0.0.20`), click **Probar SSH**, and hit **Guardar y escanear sesiones**.
@@ -102,7 +104,13 @@ sudo systemctl enable --now opencode-hub
 
 Click the **Users / Perfiles** icon as `admin` to create accounts for teammates, QA, or assistants:
 
-![Guided SSH Onboarding and Granular RBAC](./assets/rbac-demo.svg)
+![Admin User Profiles and Granular Permission Matrix](./assets/users-management-demo.svg)
+
+### Restricted User Sandbox & MCP Enforcement
+
+Every restriction is enforced server-side across Web, SSE, REST, and `/mcp` — unassigned servers and folders never leak, read-only profiles get a locked view, and out-of-scope API/MCP calls are rejected immediately:
+
+![Restricted User Sandbox View and MCP Enforcement](./assets/user-sandbox-view-demo.svg)
 
 - **Super Admin (`admin`):** Full fleet visibility, server onboarding, and user management.
 - **Restricted Member (`member`):**
