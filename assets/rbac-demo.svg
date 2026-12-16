@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" fill="none">
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="620" fill="#09090b"/>
+  <circle cx="260" cy="110" r="200" fill="#10b981" fill-opacity="0.06"/>
+  <circle cx="1020" cy="500" r="220" fill="#a855f7" fill-opacity="0.06"/>
+
+  <!-- ================= LEFT MODAL: 3-STEP SSH ONBOARDING ================= -->
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="40" width="560" height="540" rx="16" fill="#18181b" stroke="#27272a" stroke-width="1.5"/>
+    <text x="68" y="76" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">🖥  Add OpenCode Server (Guided SSH)</text>
+    <line x1="40" y1="94" x2="600" y2="94" stroke="#27272a"/>
+
+    <!-- Mode Tabs -->
+    <rect x="68" y="112" width="160" height="32" rx="8" fill="#10b981" fill-opacity="0.2" stroke="#10b981"/>
+    <text x="148" y="132" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" text-anchor="middle">SSH TUNNEL</text>
+    <rect x="240" y="112" width="160" height="32" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="320" y="132" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" text-anchor="middle">LOCAL</text>
+    <rect x="412" y="112" width="160" height="32" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="492" y="132" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" text-anchor="middle">DIRECT HTTP</text>
+
+    <!-- Step 1 Box -->
+    <rect x="68" y="160" width="504" height="106" rx="12" fill="#09090b" stroke="#27272a"/>
+    <text x="84" y="184" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700">›_ Step 1: Paste on target remote server</text>
+    <rect x="466" y="169" width="92" height="24" rx="6" fill="#27272a"/>
+    <text x="512" y="185" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" text-anchor="middle">📋 Copy cmd</text>
+    <rect x="84" y="200" width="472" height="52" rx="8" fill="#18181b"/>
+    <text x="94" y="220" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; echo "ssh-ed25519</text>
+    <text x="94" y="238" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">AAAAC3NzaC1lZDI1...demo opencode-hub" &gt;&gt; ~/.ssh/authorized_keys</text>
+
+    <!-- Step 2 -->
+    <text x="68" y="292" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">Step 2: SSH Target (user@host)</text>
+    <rect x="68" y="300" width="388" height="36" rx="8" fill="#09090b" stroke="#10b981"/>
+    <text x="82" y="323" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">ubuntu@10.24.0.15</text>
+    <rect x="466" y="300" width="106" height="36" rx="8" fill="#27272a"/>
+    <text x="519" y="323" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">Probe SSH</text>
+
+    <!-- Probe Success Banner -->
+    <rect x="68" y="350" width="504" height="36" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#059669"/>
+    <text x="84" y="373" fill="#6ee7b7" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">✓ Detected: staging-k8s · OpenCode v2.4.4 at http://127.0.0.1:49374</text>
+
+    <!-- Step 3 -->
+    <text x="68" y="414" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">Step 3: Display Name / Alias</text>
+    <rect x="68" y="422" width="504" height="36" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="82" y="445" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12">staging-k8s (EU Cluster)</text>
+
+    <!-- Submit -->
+    <rect x="372" y="520" width="200" height="38" rx="9" fill="#059669"/>
+    <text x="472" y="544" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Save &amp; Scan Sessions</text>
+  </g>
+
+  <!-- ================= RIGHT MODAL: GRANULAR RBAC PROFILES ================= -->
+  <g filter="url(#cardShadow)">
+    <rect x="636" y="40" width="604" height="540" rx="16" fill="#18181b" stroke="#27272a" stroke-width="1.5"/>
+    <text x="664" y="76" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">🛡  User Profiles &amp; Granular RBAC</text>
+    <text x="1212" y="76" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" text-anchor="end">🔑 Rotate API Key</text>
+    <line x1="636" y1="94" x2="1240" y2="94" stroke="#27272a"/>
+
+    <!-- User Summary Header -->
+    <rect x="664" y="112" width="548" height="54" rx="10" fill="#09090b" stroke="#10b981" stroke-opacity="0.45"/>
+    <text x="682" y="135" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">Alex Rivera (QA &amp; Ops Assistant)</text>
+    <rect x="910" y="122" width="68" height="18" rx="4" fill="#27272a"/>
+    <text x="944" y="135" fill="#d4d4d8" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle">MEMBER</text>
+    <text x="682" y="153" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">@alex_ops  ·  Personal MCP/REST Key: ocu_9f82a1c4…e71b</text>
+
+    <text x="664" y="194" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8">SCOPED ACCESS PER SERVER, DIRECTORY &amp; CAPABILITY</text>
+
+    <!-- Scoped Server 1 -->
+    <rect x="664" y="206" width="548" height="196" rx="12" fill="#09090b" stroke="#10b981" stroke-opacity="0.45"/>
+    <rect x="680" y="220" width="16" height="16" rx="4" fill="#10b981"/>
+    <text x="688" y="232" fill="#09090b" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" text-anchor="middle">✓</text>
+    <text x="704" y="233" fill="#f4f4f5" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700">prod-api-01</text>
+    <text x="790" y="233" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11">(6 projects / 18 sessions)</text>
+
+    <!-- Capability Checkboxes -->
+    <text x="704" y="262" fill="#34d399" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">☑ Send prompts</text>
+    <text x="832" y="262" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">☐ Create sessions</text>
+    <text x="974" y="262" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">☐ Approve permissions</text>
+
+    <!-- Directory Chips -->
+    <text x="704" y="290" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Allowed project folders (strictly isolated):</text>
+
+    <rect x="704" y="300" width="168" height="26" rx="6" fill="#10b981" fill-opacity="0.2" stroke="#10b981"/>
+    <text x="788" y="317" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /srv/checkout-web</text>
+
+    <rect x="880" y="300" width="168" height="26" rx="6" fill="#18181b" stroke="#27272a"/>
+    <text x="964" y="317" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /srv/payments-api</text>
+
+    <rect x="1056" y="300" width="140" height="26" rx="6" fill="#18181b" stroke="#27272a"/>
+    <text x="1126" y="317" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">📁 /etc/infra</text>
+
+    <!-- Specific Session Pinning -->
+    <text x="704" y="352" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="11">Or pin individual sessions (1 selected):</text>
+    <rect x="704" y="360" width="490" height="28" rx="6" fill="#18181b"/>
+    <text x="716" y="378" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="11">☑ E2E Playwright checkout v2</text>
+    <text x="1182" y="378" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="end">qa · /srv/checkout-web</text>
+
+    <!-- Unchecked Server 2 (Blocked) -->
+    <rect x="664" y="414" width="548" height="44" rx="10" fill="#09090b" fill-opacity="0.4" stroke="#27272a"/>
+    <rect x="680" y="428" width="16" height="16" rx="4" fill="#18181b" stroke="#3f3f46"/>
+    <text x="706" y="441" fill="#71717a" font-family="system-ui, -apple-system, sans-serif" font-size="12">worker-ml-02  —  No access (hidden in Web, REST, SSE &amp; MCP)</text>
+
+    <!-- Save Button -->
+    <rect x="1044" y="520" width="168" height="38" rx="9" fill="#059669"/>
+    <text x="1128" y="544" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Save User Profile</text>
+  </g>
+</svg>

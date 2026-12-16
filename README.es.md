@@ -6,7 +6,9 @@
 > **Plano de control ligero y auto-hospedado para [OpenCode V2](https://opencode.ai) multi-servidor.**  
 > Gestiona y orquesta todas tus sesiones vivas del TUI en múltiples servidores Linux vía túneles SSH automáticos — desde PC, móvil (PWA) o agentes externos (OpenAI, Claude, Grok, Hermes) con control de acceso granular por usuario (RBAC).
 
-*[Read in English →](./README.md)*
+**[Pantallas Demo y Tour Visual →](./DEMO.md)** · *[Read in English →](./README.md)*
+
+![OpenCode Fleet Hub — Bandeja de Flota y PWA Móvil](./assets/hero-demo.svg)
 
 ---
 

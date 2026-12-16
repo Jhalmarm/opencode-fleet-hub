@@ -7,7 +7,9 @@
 > **Lightweight, self-hosted control plane for [OpenCode V2](https://opencode.ai) across multiple servers.**  
 > Manage every live TUI session across your Linux fleet over automatic SSH tunnels — from desktop, mobile (PWA), or external AI agents (OpenAI, Claude, Grok, Hermes) with granular per-user RBAC.
 
-*[Leer documentación en Español →](./README.es.md)*
+**[Visual Demo & Screen Tour →](./DEMO.md)** · *[Leer documentación en Español →](./README.es.md)*
+
+![OpenCode Fleet Hub — Desktop Fleet Inbox and Mobile PWA](./assets/hero-demo.svg)
 
 ---
 
@@ -99,6 +101,8 @@ sudo systemctl enable --now opencode-hub
 ## User Profiles & Access Control (RBAC)
 
 Click the **Users / Perfiles** icon as `admin` to create accounts for teammates, QA, or assistants:
+
+![Guided SSH Onboarding and Granular RBAC](./assets/rbac-demo.svg)
 
 - **Super Admin (`admin`):** Full fleet visibility, server onboarding, and user management.
 - **Restricted Member (`member`):**
