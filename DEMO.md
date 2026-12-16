@@ -62,6 +62,18 @@ Permissions are enforced **server-side** across the Web UI, real-time SSE stream
 
 ![Restricted User Sandbox View and MCP Enforcement](./assets/user-sandbox-view-demo.svg)
 
+### Live Team Supervision for Administrators
+
+When multiple teammates, assistants, or TUI operators work concurrently across the fleet, `admin` accounts have real-time operational visibility over all of their sessions:
+
+- **What works out of the box today:**
+  - **Live Fleet Inbox:** Active turns started by any user (`member`, `admin`, MCP client, or SSH TUI) appear live under **Agents Working Now** and surface any **Pending Permissions** across all servers via `/api/v1/events` (SSE).
+  - **Live Session Watch & Co-Piloting:** An admin can open any session a teammate is working in, see messages and tool executions refresh automatically as OpenCode emits SSE events, inspect the latest turn diff, approve permissions that `member` profiles are restricted from approving, send follow-up steering prompts, or interrupt a turn.
+- **What is not tracked yet (current limitations):**
+  - **No per-user author tags or audit trail:** Prompts and permission replies are forwarded directly to OpenCode without attaching Hub user metadata, so messages do not show *which* Hub user submitted each prompt.
+  - **No viewer presence / typing indicators:** There is no indicator showing which Hub users are currently online or viewing the same session.
+  - **Event-driven chat refresh:** Open chats reload messages on SSE text/tool/lifecycle events rather than streaming raw token deltas character-by-character.
+
 ---
 
 ## 5. MCP & REST API Demo Payloads

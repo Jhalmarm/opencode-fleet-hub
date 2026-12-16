@@ -23,7 +23,7 @@ If you run OpenCode across several dev, staging, or DevOps servers, jumping betw
 - **Zero Open Ports on Remote Servers:** Connects over persistent, auto-reconnecting **SSH local port forwards** (`-L 127.0.0.1:ephemeral -> 127.0.0.1:49374`), automatically reading `~/.local/state/opencode/service.json` and starting `opencode service` if stopped.
 - **3-Step Guided SSH Onboarding:** Generates a dedicated Hub SSH keypair and gives you the exact one-liner to paste on each remote server, then probes and scans all projects & sessions in one click.
 - **Fleet Inbox & Mobile-First PWA:** One unified view of **pending permission approvals**, **agents currently working**, and **global session search** across every server — installable on iOS and Android.
-- **Granular RBAC (Multi-User Profiles):** Keep `admin` with full fleet control, and create restricted accounts (with personal `ocu_...` API keys) scoped to **specific servers, project folders, or individual sessions**, plus toggleable capabilities (*Send prompts*, *Create sessions*, *Approve permissions*, or *Read-only*).
+- **Granular RBAC & Live Team Supervision:** Keep `admin` with full fleet visibility — watching in real time as teammates, assistants, or TUI users work across shared OpenCode sessions — while creating restricted accounts (with personal `ocu_...` API keys) scoped to **specific servers, project folders, or individual sessions** and toggleable capabilities (*Send prompts*, *Create sessions*, *Approve permissions*, or *Read-only*).
 - **Unified MCP + OpenAPI 3.1 Gateway:** Expose your entire fleet (respecting each user's RBAC scope!) through a single `/mcp` endpoint and `/api/v1/openapi.json` spec for external orchestrators like Hermes, ChatGPT, Claude, or Grok.
 
 ---
@@ -112,12 +112,20 @@ Every restriction is enforced server-side across Web, SSE, REST, and `/mcp` — 
 
 ![Restricted User Sandbox View and MCP Enforcement](./assets/user-sandbox-view-demo.svg)
 
-- **Super Admin (`admin`):** Full fleet visibility, server onboarding, and user management.
+- **Super Admin (`admin`):** Full fleet visibility, live supervision across all team sessions, server onboarding, and user management.
 - **Restricted Member (`member`):**
   - Choose **which servers** they can see.
   - Within each server, restrict to **specific project directories** (e.g. `/var/www/app`) or **individual session IDs**.
   - Toggle permissions per server: `canSendPrompt`, `canCreateSession`, `canApprovePermissions` (leave all off for pure read-only monitoring).
   - Issue or rotate a personal `ocu_...` **API Key** that enforces the exact same RBAC rules over REST and MCP.
+
+### Live Team Activity & Admin Supervision
+
+Because all Hub profiles, MCP clients, and terminal TUI users operate directly against the same underlying OpenCode V2 instances, `admin` users can monitor and assist ongoing team work in real time:
+
+- **Fleet-wide live activity:** Whenever any teammate, assistant, or external agent runs an active turn, it immediately surfaces in the admin's **Fleet Inbox → Agents Working Now** and pulses in the server sidebar via the unified SSE stream (`/api/v1/events`), while newly created sessions appear in the server's session list.
+- **Live session follow-along & intervention:** Opening an active session lets an admin watch tool calls and completed/updated message steps refresh automatically on SSE events, inspect the latest turn diff on demand, and step in at any moment to approve/reject a pending permission (for example, on hosts where `member` accounts have `canApprovePermissions: false`), send a steering prompt, switch the agent role, or interrupt execution.
+- **Current scope & limitations:** Sessions are shared at the OpenCode instance level, so the Hub does **not** currently stamp or display *which* Hub username sent an individual prompt, maintain a per-user action audit log, or show live presence/typing indicators for connected teammates. Message history in an open chat refreshes automatically on OpenCode SSE lifecycle/text/tool events rather than rendering token-by-token character deltas.
 
 ---
 
