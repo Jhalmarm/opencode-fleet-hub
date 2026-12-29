@@ -1,5 +1,5 @@
 import { marked } from "marked";
-import { Brain, ChevronDown, ChevronRight, Terminal, Wrench } from "lucide-react";
+import { Brain, CheckCircle2, ChevronDown, ChevronRight, HelpCircle, Terminal, Wrench } from "lucide-react";
 import { useState } from "react";
 import type { OpenCodeMessage, OpenCodeMessagePart } from "../../../shared/types";
 
@@ -7,6 +7,88 @@ marked.setOptions({ breaks: true, gfm: true });
 
 function renderMarkdown(text: string): string {
   return marked.parse(text, { async: false }) as string;
+}
+
+interface QuestionItem {
+  header?: string;
+  question?: string;
+  options?: Array<{ label?: string; description?: string }>;
+}
+
+function QuestionToolPart({ part }: { part: OpenCodeMessagePart }) {
+  const input = (part.state?.input ?? part.input) as
+    | { questions?: QuestionItem[] }
+    | undefined;
+  const output = part.state?.output ?? part.output;
+  const status = part.state?.status || (part.error ? "error" : "done");
+  const questions = Array.isArray(input?.questions) ? input!.questions : [];
+
+  if (questions.length === 0) {
+    return <ToolPart part={part} />;
+  }
+
+  return (
+    <div className="rounded-xl border border-sky-500/30 bg-sky-950/15 p-3 my-1.5 space-y-2.5 text-xs">
+      <div className="flex items-center justify-between gap-2 text-sky-300">
+        <span className="flex items-center gap-1.5 font-medium">
+          <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+          Menú de decisión
+        </span>
+        <span className="text-[10px] uppercase tracking-wider opacity-75">
+          {status}
+        </span>
+      </div>
+
+      {questions.map((q, idx) => (
+        <div key={idx} className="space-y-1.5">
+          {q.header && (
+            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+              {q.header}
+            </div>
+          )}
+          {q.question && (
+            <div className="text-zinc-100 font-medium leading-snug">
+              {q.question}
+            </div>
+          )}
+          {Array.isArray(q.options) && q.options.length > 0 && (
+            <div className="space-y-1">
+              {q.options.map((opt, oIdx) => (
+                <div
+                  key={oIdx}
+                  className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-2.5 py-1.5"
+                >
+                  <div className="text-zinc-200 font-medium">
+                    {opt.label || "Opción"}
+                  </div>
+                  {opt.description && (
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                      {opt.description}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {output !== undefined && status === "completed" && (
+        <div className="flex items-start gap-1.5 text-[11px] text-emerald-300 bg-emerald-950/30 border border-emerald-800/50 rounded-lg px-2.5 py-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span className="break-words">
+            {typeof output === "string" ? output : JSON.stringify(output)}
+          </span>
+        </div>
+      )}
+
+      {(status === "pending" || status === "running") && (
+        <div className="text-[11px] text-sky-300/80">
+          Esperando tu selección en el panel de decisión de abajo…
+        </div>
+      )}
+    </div>
+  );
 }
 
 function ToolPart({ part }: { part: OpenCodeMessagePart }) {
@@ -164,6 +246,10 @@ export function MessageView({ msg }: { msg: OpenCodeMessage }) {
                 );
               }
               if (part.type === "tool" || part.type === "tool-call" || part.tool || part.name) {
+                const toolName = part.tool || part.name || "";
+                if (toolName === "question") {
+                  return <QuestionToolPart key={idx} part={part} />;
+                }
                 return <ToolPart key={idx} part={part} />;
               }
               return null;

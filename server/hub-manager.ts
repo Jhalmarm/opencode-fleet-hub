@@ -6,7 +6,12 @@ import type {
   ServerConfig,
   ServerRuntimeStatus,
 } from "../shared/types.js";
-import { loadServers, readLocalServiceJson, saveServers } from "./config.js";
+import {
+  ensureLocalOpenCodeRunning,
+  loadServers,
+  readLocalServiceJson,
+  saveServers,
+} from "./config.js";
 import { OpenCodeClient } from "./opencode-client.js";
 import { TunnelManager } from "./tunnel-manager.js";
 
@@ -177,7 +182,7 @@ export class HubManager extends EventEmitter {
     return Promise.all(ids.map((id) => this.refreshServer(id)));
   }
 
-  async refreshServer(serverId: string): Promise<ServerRuntimeStatus> {
+  async refreshServer(serverId: string, isRetry = false): Promise<ServerRuntimeStatus> {
     const cfg = this.servers.get(serverId);
     if (!cfg) {
       throw new Error(`Servidor '${serverId}' no encontrado`);
@@ -207,7 +212,7 @@ export class HubManager extends EventEmitter {
     const start = Date.now();
     try {
       const client = await this.getClient(cfg.id);
-      const [info, projects, sessions, activeSessionIds, permissions, forms] =
+      const [info, projects, sessions, activeSessionIds, defaultPermissions, defaultForms] =
         await Promise.all([
           client.getInfo(),
           client.getProjects().catch(() => []),
@@ -216,6 +221,61 @@ export class HubManager extends EventEmitter {
           client.getPermissions().catch(() => []),
           client.getForms().catch(() => []),
         ]);
+
+      // Collect pending forms across active sessions and known project directories
+      // because GET /api/form without location[directory] only inspects the default location.
+      const formsById = new Map<string, (typeof defaultForms)[number]>();
+      for (const f of defaultForms) formsById.set(f.id, f);
+
+      const extraFormLookups: Array<Promise<typeof defaultForms>> = [];
+      for (const sid of activeSessionIds) {
+        extraFormLookups.push(client.getSessionForms(sid).catch(() => []));
+      }
+      const seenDirs = new Set<string>();
+      for (const p of projects) {
+        if (!p.canonical || p.canonical === "/" || seenDirs.has(p.canonical)) continue;
+        seenDirs.add(p.canonical);
+        extraFormLookups.push(client.getForms(p.canonical).catch(() => []));
+      }
+      // Permissions are workspace scoped. Also include active worktrees
+      // whose paths differ from the project's canonical directory.
+      const active = new Set(activeSessionIds);
+      const dirs = new Set<string>();
+      for (const session of sessions) {
+        const dir = session.location?.directory;
+        if (dir && active.has(session.id)) dirs.add(dir);
+      }
+      for (const dir of seenDirs) dirs.add(dir);
+      const queue = [...dirs];
+      const permissionsByKey = new Map<string, (typeof defaultPermissions)[number]>();
+      const merge = (list: typeof defaultPermissions) => {
+        if (!Array.isArray(list)) return;
+        for (const p of list) {
+          if (!p?.id || !p.sessionID) continue;
+          const key = JSON.stringify([p.sessionID, p.id]);
+          if (permissionsByKey.has(key)) continue;
+          const resources = Array.isArray(p.resources) ? p.resources.filter(r => typeof r === "string") : [];
+          permissionsByKey.set(key, !p.resource && resources.length
+            ? { ...p, resource: [p.action || p.permission, ...resources].filter(Boolean).join(" · ") }
+            : p);
+        }
+      };
+      merge(defaultPermissions);
+      // Bound simultaneous requests per server and isolate workspace errors.
+      await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+        while (queue.length) {
+          const dir = queue.shift()!;
+          merge(await client.getPermissions(dir).catch(() => []));
+        }
+      }));
+      const permissions = [...permissionsByKey.values()];
+      if (extraFormLookups.length > 0) {
+        const extraLists = await Promise.all(extraFormLookups);
+        for (const list of extraLists) {
+          for (const f of list) formsById.set(f.id, f);
+        }
+      }
+      const forms = [...formsById.values()];
 
       const status: ServerRuntimeStatus = {
         ...base,
@@ -239,10 +299,15 @@ export class HubManager extends EventEmitter {
       this.statuses.set(cfg.id, status);
       return status;
     } catch (err) {
-      // Reset cached client so next retry re-reads service.json or rebuilds tunnel
-      this.clients.delete(cfg.id);
-      this.sseControllers.get(cfg.id)?.abort();
-      this.sseControllers.delete(cfg.id);
+      // Tear down cached client, SSE stream, AND stale SSH tunnel so next attempt re-probes & auto-starts OpenCode
+      this.stopServerConnection(cfg.id);
+
+      if (!isRetry) {
+        if (cfg.mode === "local") {
+          await ensureLocalOpenCodeRunning(cfg.serviceJsonPath);
+        }
+        return this.refreshServer(serverId, true);
+      }
 
       const status: ServerRuntimeStatus = {
         ...base,

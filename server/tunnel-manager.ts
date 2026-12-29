@@ -97,9 +97,15 @@ export async function probeSshOpenCode(
   const servicePath =
     cfg.remoteServiceJsonPath || "$HOME/.local/state/opencode/service.json";
 
-  // Optionally ensure opencode background service is running, then read hostname + service.json in one SSH round-trip
+  // Optionally ensure OpenCode V2 background service is running, then read hostname + service.json in one SSH round-trip
   const startSnippet = cfg.autoStart
-    ? 'export PATH="$HOME/.opencode/bin:$PATH"; NVM_BIN=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | tail -n1); [ -n "$NVM_BIN" ] && export PATH="$NVM_BIN:$PATH"; if command -v opencode >/dev/null 2>&1; then opencode service status >/dev/null 2>&1 || opencode service start >/dev/null 2>&1 || true; fi; '
+    ? 'NVM_BIN=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | tail -n1); ' +
+      'export PATH="$HOME/.opencode/bin:${NVM_BIN:+$NVM_BIN:}$PATH"; ' +
+      'for bin in "${NVM_BIN:+$NVM_BIN/opencode}" "$HOME/.opencode/bin/opencode" "$(command -v opencode 2>/dev/null)" /usr/bin/opencode /usr/local/bin/opencode; do ' +
+      '[ -n "$bin" ] && [ -x "$bin" ] || continue; ' +
+      'ver=$("$bin" --version 2>/dev/null || true); ' +
+      'case "$ver" in *2.*) st=$("$bin" service status 2>/dev/null || true); case "$st" in http*) ;; *) "$bin" service start >/dev/null 2>&1 || true ;; esac; break ;; esac; ' +
+      'done; '
     : "";
   const remoteCmd = `sh -lc '${startSnippet}printf "HOST=%s\\n" "$(hostname)"; if [ -f ${servicePath} ]; then cat ${servicePath}; else echo "{}"; fi'`;
   const args = [...buildSshBaseArgs(cfg), cfg.sshTarget, remoteCmd];

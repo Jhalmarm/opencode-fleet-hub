@@ -21,8 +21,65 @@ function getUser(req: Request): AuthPrincipal {
   return (req as unknown as AuthedRequest).user;
 }
 
+function getClientIp(req: Request): string {
+  const cfIp = req.headers["cf-connecting-ip"];
+  if (typeof cfIp === "string" && cfIp.trim()) return cfIp.trim();
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim()) {
+    return xff.split(",")[0].trim();
+  }
+  return req.ip || "unknown";
+}
+
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+interface RateEntry {
+  fails: number;
+  resetAt: number;
+}
+
 export function createApiRouter(hub: HubManager, users: UserStore): Router {
   const router = express.Router();
+  const loginAttempts = new Map<string, RateEntry>();
+
+  const checkLoginRateLimit = (ip: string): { blocked: boolean; retryAfterSec: number } => {
+    const now = Date.now();
+    // Prune expired entries occasionally
+    if (loginAttempts.size > 500) {
+      for (const [k, v] of loginAttempts) {
+        if (v.resetAt <= now) loginAttempts.delete(k);
+      }
+    }
+    const entry = loginAttempts.get(ip);
+    if (!entry) return { blocked: false, retryAfterSec: 0 };
+    if (entry.resetAt <= now) {
+      loginAttempts.delete(ip);
+      return { blocked: false, retryAfterSec: 0 };
+    }
+    if (entry.fails >= LOGIN_MAX_FAILS) {
+      return {
+        blocked: true,
+        retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+      };
+    }
+    return { blocked: false, retryAfterSec: 0 };
+  };
+
+  const recordLoginFailure = (ip: string): number => {
+    const now = Date.now();
+    const entry = loginAttempts.get(ip);
+    if (!entry || entry.resetAt <= now) {
+      loginAttempts.set(ip, { fails: 1, resetAt: now + LOGIN_WINDOW_MS });
+      return LOGIN_MAX_FAILS - 1;
+    }
+    entry.fails += 1;
+    return Math.max(0, LOGIN_MAX_FAILS - entry.fails);
+  };
+
+  const clearLoginFailures = (ip: string): void => {
+    loginAttempts.delete(ip);
+  };
 
   // Public health endpoint
   router.get("/health", (_req, res) => {
@@ -31,27 +88,60 @@ export function createApiRouter(hub: HubManager, users: UserStore): Router {
 
   // Backwards-compatible token verification
   router.post("/auth/verify", (req, res) => {
+    const ip = getClientIp(req);
+    const limit = checkLoginRateLimit(ip);
+    if (limit.blocked) {
+      res.setHeader("Retry-After", String(limit.retryAfterSec));
+      res.status(429).json({
+        ok: false,
+        error: `Demasiados intentos fallidos. Espera ${Math.ceil(limit.retryAfterSec / 60)} min.`,
+      });
+      return;
+    }
+
     const token = String(req.body?.token || "");
     const principal = users.resolveToken(token);
     if (!principal) {
+      recordLoginFailure(ip);
       res.status(401).json({ ok: false, error: "Credenciales inválidas" });
       return;
     }
+    clearLoginFailures(ip);
     res.json({ ok: true, user: principal });
   });
 
   // Username + Password login (returns signed session token)
   router.post("/auth/login", (req, res) => {
+    const ip = getClientIp(req);
+    const limit = checkLoginRateLimit(ip);
+    if (limit.blocked) {
+      res.setHeader("Retry-After", String(limit.retryAfterSec));
+      console.log(`[auth/login] ip=${ip} BLOCKED retryAfter=${limit.retryAfterSec}s`);
+      res.status(429).json({
+        ok: false,
+        error: `Demasiados intentos fallidos. Espera ${Math.ceil(limit.retryAfterSec / 60)} min.`,
+      });
+      return;
+    }
+
     const username = String(req.body?.username || "");
     const password = String(req.body?.password || "");
     const result = users.login(username, password);
     console.log(
-      `[auth/login] ip=${req.ip} user=${JSON.stringify(username)} passLen=${password.length} isKey=${password.trim().startsWith("ocu_") || password.trim().startsWith("och_")} ok=${Boolean(result)}`,
+      `[auth/login] ip=${ip} user=${JSON.stringify(username)} passLen=${password.length} isKey=${password.trim().startsWith("ocu_") || password.trim().startsWith("och_")} ok=${Boolean(result)}`,
     );
     if (!result) {
-      res.status(401).json({ ok: false, error: "Usuario o contraseña inválidos" });
+      const remaining = recordLoginFailure(ip);
+      res.status(401).json({
+        ok: false,
+        error:
+          remaining > 0
+            ? `Usuario o contraseña inválidos (${remaining} intento${remaining === 1 ? "" : "s"} restante${remaining === 1 ? "" : "s"})`
+            : "Demasiados intentos fallidos. Bloqueado temporalmente por 15 min.",
+      });
       return;
     }
+    clearLoginFailures(ip);
     res.json({ ok: true, token: result.token, user: result.principal });
   });
 
@@ -556,7 +646,70 @@ export function createApiRouter(hub: HubManager, users: UserStore): Router {
       };
 
       const status = await hub.upsertServer(cfg);
-      res.json({ config: toPublicServer(cfg), status });
+      const savedCfg = hub.getConfig(id) || cfg;
+      res.json({ config: toPublicServer(savedCfg), status });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  v1.patch("/servers/:serverId", requireAdmin, async (req, res, next) => {
+    try {
+      const serverId = String(req.params.serverId);
+      const existing = hub.getConfig(serverId);
+      if (!existing) {
+        res.status(404).json({ error: "Servidor no encontrado" });
+        return;
+      }
+      const body = req.body as Partial<ServerConfig>;
+      const nextMode = body.mode || existing.mode;
+      const nextName =
+        typeof body.name === "string" && body.name.trim()
+          ? body.name.trim()
+          : existing.name;
+
+      const updated: ServerConfig = {
+        ...existing,
+        id: existing.id,
+        name: nextName,
+        mode: nextMode,
+        enabled: body.enabled !== undefined ? Boolean(body.enabled) : existing.enabled,
+        tags: Array.isArray(body.tags) ? body.tags : existing.tags || [],
+        serviceJsonPath:
+          body.serviceJsonPath !== undefined
+            ? body.serviceJsonPath.trim() || undefined
+            : existing.serviceJsonPath,
+        sshTarget:
+          body.sshTarget !== undefined
+            ? body.sshTarget.trim() || undefined
+            : existing.sshTarget,
+        sshPort:
+          body.sshPort !== undefined
+            ? Number(body.sshPort) || 22
+            : existing.sshPort,
+        sshKeyPath:
+          body.sshKeyPath !== undefined
+            ? body.sshKeyPath.trim() || undefined
+            : existing.sshKeyPath,
+        remoteServiceJsonPath:
+          body.remoteServiceJsonPath !== undefined
+            ? body.remoteServiceJsonPath.trim() || undefined
+            : existing.remoteServiceJsonPath,
+        remoteUrl:
+          body.remoteUrl !== undefined
+            ? body.remoteUrl.trim() || undefined
+            : existing.remoteUrl,
+        url:
+          body.url !== undefined ? body.url.trim() || undefined : existing.url,
+        password:
+          typeof body.password === "string" && body.password.trim()
+            ? body.password.trim()
+            : existing.password,
+      };
+
+      const status = await hub.upsertServer(updated);
+      const savedCfg = hub.getConfig(serverId) || updated;
+      res.json({ config: toPublicServer(savedCfg), status });
     } catch (err) {
       next(err);
     }
@@ -614,8 +767,11 @@ export function createApiRouter(hub: HubManager, users: UserStore): Router {
         return;
       }
       const client = await hub.getClient(req.params.serverId);
-      const data = await client.getModels();
-      res.json({ data });
+      const [data, defaultModel] = await Promise.all([
+        client.getModels(),
+        client.getDefaultModel(),
+      ]);
+      res.json({ data, defaultModel });
     } catch (err) {
       next(err);
     }
@@ -765,6 +921,35 @@ export function createApiRouter(hub: HubManager, users: UserStore): Router {
     }
   });
 
+  v1.post("/servers/:serverId/sessions/:sessionId/model", async (req, res, next) => {
+    try {
+      const user = getUser(req);
+      const rule = getServerRule(user, req.params.serverId);
+      if (!rule?.canSendPrompt) {
+        res.status(403).json({ error: "Sin permiso para cambiar modelo" });
+        return;
+      }
+      const model = req.body?.model;
+      if (!model || typeof model.id !== "string" || typeof model.providerID !== "string") {
+        res.status(400).json({ error: "model.id y model.providerID son requeridos" });
+        return;
+      }
+      const { client } = await verifySessionAccess(
+        user,
+        req.params.serverId,
+        req.params.sessionId,
+      );
+      const data = await client.setModel(req.params.sessionId, {
+        id: model.id,
+        providerID: model.providerID,
+        ...(typeof model.variant === "string" && model.variant ? { variant: model.variant } : {}),
+      });
+      res.json({ ok: true, data });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   v1.get("/servers/:serverId/sessions/:sessionId/diff", async (req, res, next) => {
     try {
       const { client } = await verifySessionAccess(
@@ -813,6 +998,23 @@ export function createApiRouter(hub: HubManager, users: UserStore): Router {
     },
   );
 
+  v1.get(
+    "/servers/:serverId/sessions/:sessionId/forms",
+    async (req, res, next) => {
+      try {
+        const { client } = await verifySessionAccess(
+          getUser(req),
+          req.params.serverId,
+          req.params.sessionId,
+        );
+        const data = await client.getSessionForms(req.params.sessionId);
+        res.json({ data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   v1.post(
     "/servers/:serverId/sessions/:sessionId/forms/:formId/reply",
     async (req, res, next) => {
@@ -831,7 +1033,36 @@ export function createApiRouter(hub: HubManager, users: UserStore): Router {
         const data = await client.replyForm(
           req.params.sessionId,
           req.params.formId,
-          req.body?.answer,
+          (req.body?.answer || {}) as Record<string, string | number | boolean | string[]>,
+        );
+        void hub.refreshServer(req.params.serverId);
+        res.json({ ok: true, data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  v1.delete(
+    "/servers/:serverId/sessions/:sessionId/forms/:formId",
+    async (req, res, next) => {
+      try {
+        const user = getUser(req);
+        const rule = getServerRule(user, req.params.serverId);
+        if (!rule?.canSendPrompt) {
+          res.status(403).json({ error: "Sin permiso para cancelar formularios" });
+          return;
+        }
+        const { client } = await verifySessionAccess(
+          user,
+          req.params.serverId,
+          req.params.sessionId,
+        );
+        const message = typeof req.query.message === "string" ? req.query.message : undefined;
+        const data = await client.cancelForm(
+          req.params.sessionId,
+          req.params.formId,
+          message,
         );
         void hub.refreshServer(req.params.serverId);
         res.json({ ok: true, data });

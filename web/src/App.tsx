@@ -3,13 +3,16 @@ import {
   AlertTriangle,
   Check,
   ChevronRight,
+  Cpu,
   FileDiff,
   Folder,
+  HelpCircle,
   KeyRound,
   Loader2,
   LogOut,
   Menu,
   MessageSquare,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -26,11 +29,16 @@ import type {
   AuthPrincipal,
   HubInboxResponse,
   OpenCodeAgent,
+  OpenCodeFormRequest,
   OpenCodeMessage,
+  OpenCodeModel,
   OpenCodeSession,
+  ServerPublicConfig,
 } from "../../shared/types";
 import { api, clearToken, getSavedToken, saveToken } from "./api";
 import { AddServerModal } from "./components/AddServerModal";
+import { ChangeModelModal } from "./components/ChangeModelModal";
+import { FormCard } from "./components/FormCard";
 import { MessageView } from "./components/MessageView";
 import { NewSessionModal } from "./components/NewSessionModal";
 import { UsersModal } from "./components/UsersModal";
@@ -52,6 +60,19 @@ function relativeTime(ts?: number): string {
   return `${Math.floor(hrs / 24)}d`;
 }
 
+function formatCost(cost?: number): string {
+  if (cost === undefined || cost === null || Number.isNaN(cost)) return "$0.00";
+  if (cost === 0) return "$0.00";
+  if (cost < 0.01) return `$${cost.toFixed(4)}`;
+  return `$${cost.toFixed(2)}`;
+}
+
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
+  return String(n);
+}
+
 export function App() {
   const [authed, setAuthed] = useState(Boolean(getSavedToken()));
   const [me, setMe] = useState<AuthPrincipal | null>(null);
@@ -60,12 +81,15 @@ export function App() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const [inbox, setInbox] = useState<HubInboxResponse | null>(null);
+  const [serverConfigs, setServerConfigs] = useState<Record<string, ServerPublicConfig>>({});
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
   const [serverSessions, setServerSessions] = useState<Record<string, OpenCodeSession[]>>({});
   const [serverAgents, setServerAgents] = useState<Record<string, OpenCodeAgent[]>>({});
+  const [serverModels, setServerModels] = useState<Record<string, OpenCodeModel[]>>({});
   const [selected, setSelected] = useState<SelectedSession | null>(null);
 
   const [messages, setMessages] = useState<OpenCodeMessage[]>([]);
+  const [sessionForms, setSessionForms] = useState<OpenCodeFormRequest[]>([]);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [composer, setComposer] = useState("");
   const [sending, setSending] = useState(false);
@@ -77,7 +101,9 @@ export function App() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAddServer, setShowAddServer] = useState(false);
+  const [editingServer, setEditingServer] = useState<ServerPublicConfig | null>(null);
   const [showNewSession, setShowNewSession] = useState(false);
+  const [showChangeModel, setShowChangeModel] = useState(false);
   const [showUsers, setShowUsers] = useState(false);
   const [diffText, setDiffText] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -105,12 +131,18 @@ export function App() {
 
   const loadInbox = useCallback(async (forceRefresh = false) => {
     try {
-      const [meRes, data] = await Promise.all([
+      const [meRes, data, srvRes] = await Promise.all([
         api.getMe(),
         api.getInbox(forceRefresh),
+        api.getServers().catch(() => null),
       ]);
       setMe(meRes.user);
       setInbox(data);
+      if (srvRes?.configs) {
+        const map: Record<string, ServerPublicConfig> = {};
+        for (const c of srvRes.configs) map[c.id] = c;
+        setServerConfigs(map);
+      }
       setSelectedServerId((prev) => prev || data.servers[0]?.id || null);
     } catch (err) {
       if (err instanceof Error && err.message === "UNAUTHORIZED") {
@@ -121,6 +153,28 @@ export function App() {
     }
   }, []);
 
+  const openEditServer = useCallback(
+    (serverId: string) => {
+      const cfg = serverConfigs[serverId];
+      if (cfg) {
+        setEditingServer(cfg);
+        return;
+      }
+      const status = inbox?.servers.find((s) => s.id === serverId);
+      if (!status) return;
+      setEditingServer({
+        id: status.id,
+        name: status.name,
+        mode: status.mode,
+        enabled: status.enabled,
+        tags: status.tags,
+        sshTarget: status.sshTarget,
+        hasPassword: false,
+      });
+    },
+    [serverConfigs, inbox],
+  );
+
   const loadServerData = useCallback(async (serverId: string) => {
     try {
       const [sess, agents] = await Promise.all([
@@ -129,6 +183,16 @@ export function App() {
       ]);
       setServerSessions((prev) => ({ ...prev, [serverId]: sess.data }));
       setServerAgents((prev) => ({ ...prev, [serverId]: agents.data }));
+      setServerModels((prev) => {
+        if (prev[serverId]?.length) return prev;
+        void api
+          .getModels(serverId)
+          .then((m) => {
+            setServerModels((curr) => ({ ...curr, [serverId]: m.data || [] }));
+          })
+          .catch(() => {});
+        return prev;
+      });
     } catch {
       // server may be offline
     }
@@ -154,10 +218,23 @@ export function App() {
   const loadMessages = useCallback(async (serverId: string, sessionId: string) => {
     setLoadingMsgs(true);
     try {
-      const res = await api.getMessages(serverId, sessionId, 80);
+      const [res, formsRes] = await Promise.all([
+        api.getMessages(serverId, sessionId, 80),
+        api.getSessionForms(serverId, sessionId).catch(() => ({ data: [] })),
+      ]);
       setMessages(res.data);
+      setSessionForms(formsRes.data || []);
     } finally {
       setLoadingMsgs(false);
+    }
+  }, []);
+
+  const loadSessionForms = useCallback(async (serverId: string, sessionId: string) => {
+    try {
+      const res = await api.getSessionForms(serverId, sessionId);
+      setSessionForms(res.data || []);
+    } catch {
+      // ignore
     }
   }, []);
 
@@ -176,20 +253,24 @@ export function App() {
           parsed?.type?.startsWith("form.") ||
           parsed?.type?.startsWith("session.execution") ||
           parsed?.type === "session.idle" ||
-          parsed?.type === "session.created"
+          parsed?.type === "session.created" ||
+          parsed?.type === "session.usage.updated" ||
+          parsed?.type === "session.model.selected" ||
+          parsed?.type === "session.agent.selected"
         ) {
           void loadInbox(false);
           if (parsed.serverId) {
             void loadServerData(parsed.serverId);
           }
         }
-        // Refresh currently open chat on message/text/tool updates
+        // Refresh currently open chat on message/text/tool/form updates
         if (
           selected &&
           parsed.serverId === selected.serverId &&
           (parsed.type?.startsWith("session.text") ||
             parsed.type?.startsWith("session.tool") ||
             parsed.type?.startsWith("session.execution") ||
+            parsed.type?.startsWith("form.") ||
             parsed.type === "session.idle")
         ) {
           void loadMessages(selected.serverId, selected.sessionId);
@@ -214,13 +295,17 @@ export function App() {
 
   // Load messages when selecting a session
   useEffect(() => {
-    if (!selected) return;
+    if (!selected) {
+      setSessionForms([]);
+      return;
+    }
+    setSessionForms([]);
     void loadMessages(selected.serverId, selected.sessionId);
   }, [selected, loadMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, sessionForms.length]);
 
   // Global search debounce
   useEffect(() => {
@@ -287,6 +372,37 @@ export function App() {
     }
   };
 
+  const handleReplyForm = async (
+    serverId: string,
+    sessionId: string,
+    formId: string,
+    answer: Record<string, string | number | boolean | string[]>,
+  ) => {
+    await api.replyForm(serverId, sessionId, formId, answer);
+    await loadInbox(true);
+    if (selected?.serverId === serverId && selected?.sessionId === sessionId) {
+      await Promise.all([
+        loadSessionForms(serverId, sessionId),
+        loadMessages(serverId, sessionId),
+      ]);
+    }
+  };
+
+  const handleCancelForm = async (
+    serverId: string,
+    sessionId: string,
+    formId: string,
+  ) => {
+    await api.cancelForm(serverId, sessionId, formId, "Cancelado desde OpenCode Hub");
+    await loadInbox(true);
+    if (selected?.serverId === serverId && selected?.sessionId === sessionId) {
+      await Promise.all([
+        loadSessionForms(serverId, sessionId),
+        loadMessages(serverId, sessionId),
+      ]);
+    }
+  };
+
   const handleShowDiff = async () => {
     if (!selected) return;
     try {
@@ -335,6 +451,51 @@ export function App() {
       (p) => p.serverId === selected.serverId && p.sessionID === selected.sessionId,
     );
   }, [selected, inbox]);
+
+  const sessionMetrics = useMemo(() => {
+    if (!selected) return null;
+    const cost = currentSessionMeta?.cost;
+    let lastAssistantWithTokens: OpenCodeMessage | undefined;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.type === "assistant" && m.tokens) {
+        lastAssistantWithTokens = m;
+        break;
+      }
+    }
+
+    const tok = lastAssistantWithTokens?.tokens;
+    const contextTokens = tok
+      ? (tok.input || 0) +
+        (tok.cache?.read || 0) +
+        (tok.cache?.write || 0) +
+        (tok.output || 0) +
+        (tok.reasoning || 0)
+      : null;
+
+    const activeModelRef =
+      currentSessionMeta?.model || lastAssistantWithTokens?.model;
+    const modelsList = serverModels[selected.serverId] || [];
+    const matchedModel = activeModelRef
+      ? modelsList.find(
+          (m) =>
+            (m.id === activeModelRef.id || m.modelID === activeModelRef.id) &&
+            (!activeModelRef.providerID || m.providerID === activeModelRef.providerID),
+        ) ||
+        modelsList.find(
+          (m) => m.id === activeModelRef.id || m.modelID === activeModelRef.id,
+        )
+      : undefined;
+
+    const contextLimit = matchedModel?.limit?.context || null;
+    const contextPct =
+      contextTokens !== null && contextLimit && contextLimit > 0
+        ? Math.min(100, Math.round((contextTokens / contextLimit) * 100))
+        : null;
+
+    if (cost === undefined && contextTokens === null) return null;
+    return { cost, contextTokens, contextLimit, contextPct };
+  }, [selected, currentSessionMeta, messages, serverModels]);
 
   if (!authed) {
     return (
@@ -497,9 +658,9 @@ export function App() {
           <Activity className="w-3.5 h-3.5" />
           Bandeja de Flota
         </span>
-        {(inbox?.permissions.length || 0) > 0 && (
+        {((inbox?.permissions.length || 0) + (inbox?.forms.length || 0)) > 0 && (
           <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold">
-            {inbox?.permissions.length}
+            {(inbox?.permissions.length || 0) + (inbox?.forms.length || 0)}
           </span>
         )}
       </button>
@@ -593,6 +754,17 @@ export function App() {
                         <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
                       )}
                     </button>
+                    {isAdminUser && isSelectedSrv && (
+                      <div className="px-2.5 pb-1.5 flex items-center justify-end gap-2 border-t border-zinc-800/60 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditServer(srv.id)}
+                          className="text-[10px] text-zinc-400 hover:text-emerald-400 flex items-center gap-1"
+                        >
+                          <Pencil className="w-2.5 h-2.5" /> Editar
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -626,6 +798,16 @@ export function App() {
                         className="px-1.5 py-0.5 rounded bg-emerald-600/20 border border-emerald-500/40 text-[10px] text-emerald-300 hover:bg-emerald-600/30 flex items-center gap-0.5"
                       >
                         <Plus className="w-3 h-3" /> Nueva
+                      </button>
+                    )}
+                    {isAdminUser && (
+                      <button
+                        type="button"
+                        title="Editar servidor"
+                        onClick={() => openEditServer(selectedServerId)}
+                        className="p-0.5 text-zinc-500 hover:text-emerald-400"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                     )}
                     {isAdminUser &&
@@ -699,6 +881,11 @@ export function App() {
                                   {sess.agent}
                                 </span>
                               )}
+                              {typeof sess.cost === "number" && sess.cost > 0 && (
+                                <span className="text-[10px] font-mono text-zinc-400">
+                                  {formatCost(sess.cost)}
+                                </span>
+                              )}
                               {isBusy && (
                                 <span className="text-[10px] text-sky-400 flex items-center gap-1">
                                   <Loader2 className="w-2.5 h-2.5 animate-spin" />
@@ -763,6 +950,9 @@ export function App() {
               </div>
               <div className="text-[11px] text-zinc-500 font-mono truncate">
                 {currentSessionMeta?.location?.directory || ""}
+                {currentSessionMeta?.model?.id
+                  ? ` · ${currentSessionMeta.model.id}`
+                  : ""}
               </div>
             </div>
           ) : (
@@ -790,6 +980,23 @@ export function App() {
                       </option>
                     ))}
                 </select>
+              )}
+              {getRuleForServer(selected.serverId)?.canSendPrompt && (
+                <button
+                  type="button"
+                  title={
+                    currentSessionMeta?.model
+                      ? `Cambiar modelo (${currentSessionMeta.model.providerID}/${currentSessionMeta.model.id})`
+                      : "Cambiar modelo (LLM)"
+                  }
+                  onClick={() => setShowChangeModel(true)}
+                  className="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-emerald-400 flex items-center gap-1.5 text-xs max-w-[160px]"
+                >
+                  <Cpu className="w-4 h-4 shrink-0" />
+                  <span className="hidden md:inline truncate font-mono">
+                    {currentSessionMeta?.model?.id?.split("/").pop() || "LLM"}
+                  </span>
+                </button>
               )}
               <button
                 type="button"
@@ -888,6 +1095,39 @@ export function App() {
               )}
             </section>
 
+            {/* Pending decision menus / forms */}
+            {(inbox?.forms.length || 0) > 0 && (
+              <section className="space-y-2.5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-sky-400 flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" />
+                  Menús de decisión pendientes ({inbox?.forms.length || 0})
+                </h2>
+                <div className="space-y-2.5">
+                  {inbox!.forms.map((form) => (
+                    <FormCard
+                      key={`${form.serverId}:${form.id}`}
+                      form={form}
+                      serverName={form.serverName}
+                      canInteract={Boolean(getRuleForServer(form.serverId)?.canSendPrompt)}
+                      onOpenSession={() =>
+                        setSelected({
+                          serverId: form.serverId,
+                          serverName: form.serverName,
+                          sessionId: form.sessionID,
+                        })
+                      }
+                      onSubmit={(answer) =>
+                        handleReplyForm(form.serverId, form.sessionID, form.id, answer)
+                      }
+                      onCancel={() =>
+                        handleCancelForm(form.serverId, form.sessionID, form.id)
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Active sessions */}
             <section className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-sky-400 flex items-center gap-2">
@@ -922,8 +1162,15 @@ export function App() {
                       <div className="text-sm font-medium text-zinc-100 truncate mt-1">
                         {sess.title || sess.id}
                       </div>
-                      <div className="text-[11px] font-mono text-zinc-400 truncate mt-0.5">
-                        {sess.agent} · {sess.location?.directory}
+                      <div className="text-[11px] font-mono text-zinc-400 truncate mt-0.5 flex items-center justify-between gap-2">
+                        <span className="truncate">
+                          {sess.agent} · {sess.location?.directory}
+                        </span>
+                        {typeof sess.cost === "number" && sess.cost > 0 && (
+                          <span className="text-zinc-300 shrink-0">
+                            {formatCost(sess.cost)}
+                          </span>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -959,29 +1206,50 @@ export function App() {
               </div>
               <div className="grid sm:grid-cols-2 gap-2.5">
                 {(inbox?.servers || []).map((srv) => (
-                  <button
+                  <div
                     key={srv.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedServerId(srv.id);
-                      setDrawerOpen(true);
-                    }}
-                    className="text-left rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5 hover:border-zinc-700"
+                    className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5 hover:border-zinc-700 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedServerId(srv.id);
+                          setDrawerOpen(true);
+                        }}
+                        className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                      >
                         <span
                           className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                             srv.online ? "bg-emerald-400" : "bg-red-500"
                           }`}
                         />
                         <span className="font-medium text-sm truncate">{srv.name}</span>
+                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                          {srv.mode}
+                        </span>
+                        {isAdminUser && (
+                          <button
+                            type="button"
+                            title="Editar servidor"
+                            onClick={() => openEditServer(srv.id)}
+                            className="p-1 rounded-md text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
-                      <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
-                        {srv.mode}
-                      </span>
                     </div>
-                    <div className="mt-2 text-xs text-zinc-400 flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedServerId(srv.id);
+                        setDrawerOpen(true);
+                      }}
+                      className="w-full text-left mt-2 text-xs text-zinc-400 flex items-center gap-3"
+                    >
                       {srv.online ? (
                         <>
                           <span>v{srv.info?.version || "?"}</span>
@@ -994,14 +1262,69 @@ export function App() {
                           {srv.error || "Sin conexión"}
                         </span>
                       )}
-                    </div>
-                  </button>
+                    </button>
+                  </div>
                 ))}
               </div>
             </section>
           </div>
         ) : (
           <>
+            {/* Session context % & accumulated cost strip */}
+            {sessionMetrics && (
+              <div className="px-3 sm:px-5 py-1.5 border-b border-zinc-800/70 bg-zinc-950/80 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] font-mono text-zinc-400 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-zinc-500">Contexto:</span>
+                  {sessionMetrics.contextPct !== null ? (
+                    <>
+                      <div className="w-16 sm:w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            sessionMetrics.contextPct >= 85
+                              ? "bg-red-500"
+                              : sessionMetrics.contextPct >= 65
+                                ? "bg-amber-400"
+                                : "bg-emerald-400"
+                          }`}
+                          style={{ width: `${sessionMetrics.contextPct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={
+                          sessionMetrics.contextPct >= 85
+                            ? "text-red-400 font-semibold"
+                            : sessionMetrics.contextPct >= 65
+                              ? "text-amber-300 font-semibold"
+                              : "text-emerald-300 font-semibold"
+                        }
+                      >
+                        {sessionMetrics.contextPct}%
+                      </span>
+                      <span className="text-zinc-500 hidden sm:inline">
+                        ({formatTokens(sessionMetrics.contextTokens || 0)} /{" "}
+                        {formatTokens(sessionMetrics.contextLimit || 0)})
+                      </span>
+                    </>
+                  ) : sessionMetrics.contextTokens !== null ? (
+                    <span className="text-zinc-300">
+                      {formatTokens(sessionMetrics.contextTokens)} tok
+                    </span>
+                  ) : (
+                    <span className="text-zinc-500">—</span>
+                  )}
+                </div>
+
+                {sessionMetrics.cost !== undefined && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-zinc-500">Costo:</span>
+                    <span className="text-zinc-200 font-semibold">
+                      {formatCost(sessionMetrics.cost)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Permission banner inside active chat */}
             {selectedPermissions.length > 0 && (
               <div className="px-3 py-2 bg-amber-950/40 border-b border-amber-500/40 space-y-2">
@@ -1057,6 +1380,19 @@ export function App() {
               ) : (
                 messages.map((m) => <MessageView key={m.id} msg={m} />)
               )}
+              {sessionForms.map((form) => (
+                <FormCard
+                  key={form.id}
+                  form={form}
+                  canInteract={Boolean(getRuleForServer(selected.serverId)?.canSendPrompt)}
+                  onSubmit={(answer) =>
+                    handleReplyForm(selected.serverId, selected.sessionId, form.id, answer)
+                  }
+                  onCancel={() =>
+                    handleCancelForm(selected.serverId, selected.sessionId, form.id)
+                  }
+                />
+              ))}
               <div ref={bottomRef} />
             </div>
 
@@ -1113,14 +1449,18 @@ export function App() {
       </main>
 
       {/* Modals */}
-      {showAddServer && isAdminUser && (
+      {(showAddServer || editingServer) && isAdminUser && (
         <AddServerModal
-          onClose={() => setShowAddServer(false)}
-          onSaved={(newServerId) => {
+          editingServer={editingServer}
+          onClose={() => {
+            setShowAddServer(false);
+            setEditingServer(null);
+          }}
+          onSaved={(savedServerId) => {
             void loadInbox(true);
-            if (newServerId) {
-              setSelectedServerId(newServerId);
-              void loadServerData(newServerId);
+            if (savedServerId) {
+              setSelectedServerId(savedServerId);
+              void loadServerData(savedServerId);
             }
           }}
         />
@@ -1146,6 +1486,20 @@ export function App() {
               sessionId: sessId,
             });
             void loadServerData(srvId);
+          }}
+        />
+      )}
+
+      {showChangeModel && selected && (
+        <ChangeModelModal
+          serverId={selected.serverId}
+          serverName={selected.serverName}
+          sessionId={selected.sessionId}
+          sessionTitle={currentSessionMeta?.title}
+          currentModel={currentSessionMeta?.model}
+          onClose={() => setShowChangeModel(false)}
+          onUpdated={() => {
+            void loadServerData(selected.serverId);
           }}
         />
       )}

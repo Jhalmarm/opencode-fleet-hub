@@ -1,9 +1,12 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import type { ServerConfig, ServerPublicConfig } from "../shared/types.js";
+
+const execFileAsync = promisify(execFile);
 
 const ROOT_DIR = process.cwd();
 export const DATA_DIR = process.env.HUB_DATA_DIR
@@ -200,5 +203,41 @@ export function readLocalServiceJson(serviceJsonPath?: string): {
     return null;
   } catch {
     return null;
+  }
+}
+
+const START_V2_SNIPPET =
+  'NVM_BIN=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | tail -n1); ' +
+  'export PATH="$HOME/.opencode/bin:${NVM_BIN:+$NVM_BIN:}$PATH"; ' +
+  'for bin in "${NVM_BIN:+$NVM_BIN/opencode}" "$HOME/.opencode/bin/opencode" "$(command -v opencode 2>/dev/null)" /usr/bin/opencode /usr/local/bin/opencode; do ' +
+  '[ -n "$bin" ] && [ -x "$bin" ] || continue; ' +
+  'ver=$("$bin" --version 2>/dev/null || true); ' +
+  'case "$ver" in *2.*) st=$("$bin" service status 2>/dev/null || true); case "$st" in http*) ;; *) "$bin" service start >/dev/null 2>&1 || true ;; esac; break ;; esac; ' +
+  "done";
+
+export async function ensureLocalOpenCodeRunning(serviceJsonPath?: string): Promise<void> {
+  const target =
+    serviceJsonPath ||
+    path.join(os.homedir(), ".local/state/opencode/service.json");
+  const resolved = path.resolve(target);
+
+  try {
+    // If running as root on Linux and serviceJson belongs to /home/<user>/..., start as that user
+    const homeMatch = resolved.match(/^\/home\/([a-zA-Z0-9._-]+)\//);
+    if (
+      typeof process.getuid === "function" &&
+      process.getuid() === 0 &&
+      homeMatch &&
+      homeMatch[1] !== os.userInfo().username
+    ) {
+      await execFileAsync("su", ["-", homeMatch[1], "-c", START_V2_SNIPPET], {
+        timeout: 12000,
+      });
+      return;
+    }
+
+    await execFileAsync("sh", ["-lc", START_V2_SNIPPET], { timeout: 12000 });
+  } catch {
+    // best-effort auto-start
   }
 }

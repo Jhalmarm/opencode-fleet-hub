@@ -2,7 +2,10 @@ import type {
   AuthPrincipal,
   HubInboxResponse,
   OpenCodeAgent,
+  OpenCodeFormRequest,
   OpenCodeMessage,
+  OpenCodeModel,
+  OpenCodeModelRef,
   OpenCodeProject,
   OpenCodeSession,
   PublicUser,
@@ -162,6 +165,15 @@ export const api = {
       },
     ),
 
+  updateServer: (serverId: string, body: Partial<ServerConfig>) =>
+    apiFetch<{ config: ServerPublicConfig; status: ServerRuntimeStatus }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      },
+    ),
+
   deleteServer: (serverId: string) =>
     apiFetch<{ ok: boolean }>(`/api/v1/servers/${encodeURIComponent(serverId)}`, {
       method: "DELETE",
@@ -177,6 +189,11 @@ export const api = {
       `/api/v1/servers/${encodeURIComponent(serverId)}/agents`,
     ),
 
+  getModels: (serverId: string) =>
+    apiFetch<{ data: OpenCodeModel[]; defaultModel: OpenCodeModel | null }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/models`,
+    ),
+
   getSessions: (serverId: string) =>
     apiFetch<{ data: OpenCodeSession[] }>(
       `/api/v1/servers/${encodeURIComponent(serverId)}/sessions?limit=200`,
@@ -189,7 +206,13 @@ export const api = {
 
   createSession: (
     serverId: string,
-    body: { directory: string; title?: string; agent?: string; prompt?: string },
+    body: {
+      directory: string;
+      title?: string;
+      agent?: string;
+      model?: OpenCodeModelRef;
+      prompt?: string;
+    },
   ) =>
     apiFetch<OpenCodeSession>(
       `/api/v1/servers/${encodeURIComponent(serverId)}/sessions`,
@@ -228,6 +251,15 @@ export const api = {
       },
     ),
 
+  setModel: (serverId: string, sessionId: string, model: OpenCodeModelRef) =>
+    apiFetch<{ ok: boolean }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/sessions/${encodeURIComponent(sessionId)}/model`,
+      {
+        method: "POST",
+        body: JSON.stringify({ model }),
+      },
+    ),
+
   getDiff: (serverId: string, sessionId: string) =>
     apiFetch<{ data: unknown }>(
       `/api/v1/servers/${encodeURIComponent(serverId)}/sessions/${encodeURIComponent(sessionId)}/diff`,
@@ -246,4 +278,36 @@ export const api = {
         body: JSON.stringify({ decision }),
       },
     ),
+
+  getSessionForms: (serverId: string, sessionId: string) =>
+    apiFetch<{ data: OpenCodeFormRequest[] }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/sessions/${encodeURIComponent(sessionId)}/forms`,
+    ),
+
+  replyForm: (
+    serverId: string,
+    sessionId: string,
+    formId: string,
+    answer: Record<string, string | number | boolean | string[]>,
+  ) =>
+    apiFetch<{ ok: boolean }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/sessions/${encodeURIComponent(sessionId)}/forms/${encodeURIComponent(formId)}/reply`,
+      {
+        method: "POST",
+        body: JSON.stringify({ answer }),
+      },
+    ),
+
+  cancelForm: (
+    serverId: string,
+    sessionId: string,
+    formId: string,
+    message?: string,
+  ) => {
+    const qs = message ? `?${new URLSearchParams({ message }).toString()}` : "";
+    return apiFetch<{ ok: boolean }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/sessions/${encodeURIComponent(sessionId)}/forms/${encodeURIComponent(formId)}${qs}`,
+      { method: "DELETE" },
+    );
+  },
 };

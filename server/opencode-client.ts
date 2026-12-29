@@ -3,6 +3,7 @@ import type {
   OpenCodeFormRequest,
   OpenCodeInfo,
   OpenCodeMessage,
+  OpenCodeModel,
   OpenCodePermissionRequest,
   OpenCodeProject,
   OpenCodeSession,
@@ -71,8 +72,50 @@ export class OpenCodeClient {
     return Array.isArray(res) ? res : res.data || [];
   }
 
-  async getModels(): Promise<unknown> {
-    return this.request("/api/model");
+  async getModels(): Promise<OpenCodeModel[]> {
+    const res = await this.request<OpenCodeModel[] | { data?: OpenCodeModel[] }>(
+      "/api/model",
+    );
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return list
+      .filter((m) => m && m.id && m.providerID && m.enabled !== false && (!m.type || m.type === "chat"))
+      .map((m) => ({
+        id: m.id,
+        modelID: m.modelID,
+        providerID: m.providerID,
+        name: m.name,
+        type: m.type,
+        enabled: m.enabled,
+        limit: m.limit,
+        variants: Array.isArray(m.variants)
+          ? m.variants.map((v) => (typeof v === "string" ? v : v.id)).filter(Boolean)
+          : [],
+      }));
+  }
+
+  async getDefaultModel(): Promise<OpenCodeModel | null> {
+    try {
+      const res = await this.request<OpenCodeModel | { data?: OpenCodeModel }>(
+        "/api/model/default",
+      );
+      const model =
+        res && typeof res === "object" && "data" in res ? res.data : (res as OpenCodeModel);
+      if (!model || !model.id || !model.providerID) return null;
+      return {
+        id: model.id,
+        modelID: model.modelID,
+        providerID: model.providerID,
+        name: model.name,
+        type: model.type,
+        enabled: model.enabled,
+        limit: model.limit,
+        variants: Array.isArray(model.variants)
+          ? model.variants.map((v) => (typeof v === "string" ? v : v.id)).filter(Boolean)
+          : [],
+      };
+    } catch {
+      return null;
+    }
   }
 
   async getSessions(params?: {
@@ -201,10 +244,10 @@ export class OpenCodeClient {
     return this.request(`/api/session/${encodeURIComponent(sessionID)}/diff`);
   }
 
-  async getPermissions(): Promise<OpenCodePermissionRequest[]> {
+  async getPermissions(directory?: string): Promise<OpenCodePermissionRequest[]> {
     const res = await this.request<
       { data?: OpenCodePermissionRequest[] } | OpenCodePermissionRequest[]
-    >("/api/permission/request");
+    >(`/api/permission/request${directory ? "?" + new URLSearchParams({ "location[directory]": directory }) : ""}`, { timeoutMs: 4000 });
     return Array.isArray(res) ? res : res.data || [];
   }
 
@@ -214,8 +257,12 @@ export class OpenCodeClient {
     decision: "once" | "always" | "reject",
     message?: string,
   ): Promise<unknown> {
+    // Derive the workspace from OpenCode, never from the approval payload.
+    const session = await this.getSession(sessionID);
+    const directory = session.location?.directory;
+    const qs = directory ? "?" + new URLSearchParams({ "location[directory]": directory }) : "";
     return this.request(
-      `/api/session/${encodeURIComponent(sessionID)}/permission/${encodeURIComponent(requestID)}/reply`,
+      `/api/session/${encodeURIComponent(sessionID)}/permission/${encodeURIComponent(requestID)}/reply${qs}`,
       {
         method: "POST",
         body: JSON.stringify(message ? { decision, message } : { decision }),
@@ -223,17 +270,27 @@ export class OpenCodeClient {
     );
   }
 
-  async getForms(): Promise<OpenCodeFormRequest[]> {
+  async getForms(directory?: string): Promise<OpenCodeFormRequest[]> {
+    const qs = directory
+      ? `?${new URLSearchParams({ "location[directory]": directory }).toString()}`
+      : "";
     const res = await this.request<
       { data?: OpenCodeFormRequest[] } | OpenCodeFormRequest[]
-    >("/api/form");
+    >(`/api/form${qs}`);
+    return Array.isArray(res) ? res : res.data || [];
+  }
+
+  async getSessionForms(sessionID: string): Promise<OpenCodeFormRequest[]> {
+    const res = await this.request<
+      { data?: OpenCodeFormRequest[] } | OpenCodeFormRequest[]
+    >(`/api/session/${encodeURIComponent(sessionID)}/form`);
     return Array.isArray(res) ? res : res.data || [];
   }
 
   async replyForm(
     sessionID: string,
     formID: string,
-    answer: unknown,
+    answer: Record<string, string | number | boolean | string[]>,
   ): Promise<unknown> {
     return this.request(
       `/api/session/${encodeURIComponent(sessionID)}/form/${encodeURIComponent(formID)}/reply`,
@@ -241,6 +298,18 @@ export class OpenCodeClient {
         method: "POST",
         body: JSON.stringify({ answer }),
       },
+    );
+  }
+
+  async cancelForm(
+    sessionID: string,
+    formID: string,
+    message?: string,
+  ): Promise<unknown> {
+    const qs = message ? `?${new URLSearchParams({ message }).toString()}` : "";
+    return this.request(
+      `/api/session/${encodeURIComponent(sessionID)}/form/${encodeURIComponent(formID)}${qs}`,
+      { method: "DELETE" },
     );
   }
 

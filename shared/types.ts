@@ -49,6 +49,26 @@ export interface OpenCodeAgent {
   hidden?: boolean;
 }
 
+export interface OpenCodeModelRef {
+  id: string;
+  providerID: string;
+  variant?: string;
+}
+
+export interface OpenCodeModel {
+  id: string;
+  modelID?: string;
+  providerID: string;
+  name?: string;
+  type?: string;
+  enabled?: boolean;
+  variants?: Array<{ id: string } | string>;
+  limit?: {
+    context?: number;
+    output?: number;
+  };
+}
+
 export interface OpenCodeSession {
   id: string;
   title?: string;
@@ -93,10 +113,46 @@ export interface OpenCodePermissionRequest {
   [key: string]: unknown;
 }
 
+export interface FormOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+export interface FormWhen {
+  key: string;
+  op: "eq" | "neq";
+  value: string | number | boolean;
+}
+
+export interface FormField {
+  key: string;
+  type: "string" | "number" | "integer" | "boolean" | "multiselect" | "external";
+  title?: string;
+  description?: string;
+  required?: boolean;
+  hidden?: boolean;
+  when?: FormWhen[];
+  options?: FormOption[];
+  custom?: boolean;
+  placeholder?: string;
+  default?: string | number | boolean | string[];
+  format?: "email" | "uri" | "date" | "date-time";
+  minLength?: number;
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+  minItems?: number;
+  maxItems?: number;
+  url?: string;
+}
+
 export interface OpenCodeFormRequest {
   id: string;
   sessionID: string;
   title?: string;
+  fields?: FormField[];
+  metadata?: Record<string, unknown>;
   questions?: Array<{
     id?: string;
     header?: string;
@@ -144,6 +200,13 @@ export interface OpenCodeMessage {
   text?: string;
   content?: OpenCodeMessagePart[] | string;
   outcome?: string;
+  cost?: number;
+  tokens?: {
+    input?: number;
+    output?: number;
+    reasoning?: number;
+    cache?: { read?: number; write?: number };
+  };
   [key: string]: unknown;
 }
 
